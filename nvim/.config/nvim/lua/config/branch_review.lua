@@ -382,14 +382,18 @@ local function sync_github(s)
   end)
 end
 
----Re-reads the branch (its tip and base may have moved) and its commits.
+---Re-reads the branch (its tip and base may have moved) and its commits. A branch
+---with no commits of its own (the trunk itself, a branch just started, or one that has
+---merged) loads with none, and the panel shows only its uncommitted changes.
 ---@param s BranchReview
 ---@return boolean ok, string? err
 local function load(s)
   local branch
   branch = list_branches(s.toplevel, s.trunk, s.ref)[1]
   if not branch then
-    return false, ("%s has no commits that aren't in %s (merged, or deleted)"):format(s.name, s.trunk)
+    s.base_ref, s.base_name, s.stack = nil, nil, false
+    s.commits, s.unpushed = {}, {}
+    return true
   end
   s.base_ref, s.base_name = branch.base_ref, branch.base_name
   local commits = parse_log(run_all({ log_cmd(s.toplevel, range_of(s)) })[1])
@@ -463,6 +467,9 @@ end
 local function summary(s)
   local _, base_name = base_of(s)
   local n = #s.commits
+  if n == 0 then
+    return ("%s: no commits since %s, only uncommitted changes"):format(s.name, base_name)
+  end
   return ("%s: %d commit%s since %s"):format(s.name, n, n == 1 and "" or "s", base_name)
 end
 
@@ -598,11 +605,16 @@ local function install_decorator()
 end
 
 ---Adds the uncommitted-changes row once diffview has finished its first load of
----the panel (it streams git log in the background after opening).
+---the panel (it streams git log in the background after opening). With no commits
+---in the panel, nothing is showing yet, so the row's first file opens too.
 local function add_working_tree_row(view)
   local tries = 0
   local timer = vim.uv.new_timer()
   timer:start(100, 100, vim.schedule_wrap(function()
+    -- Ticks already queued when the timer stopped still run; skip them.
+    if timer:is_closing() then
+      return
+    end
     tries = tries + 1
     local panel = view and view.panel
     if not panel or view.closing:check() or tries > 300 then
@@ -610,19 +622,42 @@ local function add_working_tree_row(view)
       timer:close()
       return
     end
-    if panel.updating or not panel.entries or #panel.entries == 0 then
+    -- view.ready is set once diffview has started its first load.
+    if not view.ready or panel.updating then
       return
     end
     timer:stop()
     timer:close()
-    pcall(working_tree.inject, view)
+    local had_commits = #(panel.entries or {}) > 0
+    local ok, wt = pcall(working_tree.inject, view)
+    -- With no commits there was no file for diffview to open, so the diff windows
+    -- are empty: open the row's first file.
+    if ok and wt and not had_commits and wt.files[1] then
+      view:set_file(wt.files[1])
+    end
   end))
 end
 
 ---@param s BranchReview
 open_panel = function(s)
   install_decorator()
-  require("diffview").file_history(nil, { "-C" .. s.toplevel, "--range=" .. range_of(s) })
+  local args = { "-C" .. s.toplevel, "--range=" .. range_of(s) }
+  if #s.commits == 0 then
+    -- diffview test-runs git log first and refuses to open a file history with no
+    -- commits in it. This one's only row is the uncommitted changes, added after.
+    local GitAdapter = require("diffview.vcs.adapters.git").GitAdapter
+    local dry_run = GitAdapter.file_history_dry_run
+    GitAdapter.file_history_dry_run = function()
+      return true, ""
+    end
+    local ok, err = pcall(require("diffview").file_history, nil, args)
+    GitAdapter.file_history_dry_run = dry_run
+    if not ok then
+      error(err)
+    end
+  else
+    require("diffview").file_history(nil, args)
+  end
   add_working_tree_row(require("diffview.lib").get_current_view())
   panel_ui.label(
     function()
@@ -716,9 +751,9 @@ local function preview_of(b, commits)
   return { text = table.concat(lines, "\n"), extmarks = extmarks, loc = false }
 end
 
----Opens the review for the branch checked out in `dir` (<leader>gU). Falls back to
----the working-tree diff when the branch has no commits of its own yet, and to the
----picker on a detached HEAD.
+---Opens the review for the branch checked out in `dir` (<leader>gU). A branch with no
+---commits of its own yet (the trunk itself) gets the same panel with only the
+---uncommitted-changes row. A detached HEAD opens the picker.
 ---@param dir string
 function M.open_current(dir)
   local toplevel = git(dir, { "rev-parse", "--show-toplevel" })
@@ -751,14 +786,9 @@ function M.open_current(dir)
     commits = {},
     unpushed = {},
   }
-  local ok = load(s)
-  if not ok then
-    if #working_tree.changes(toplevel) > 0 then
-      vim.notify(("%s has no commits since %s yet; showing uncommitted changes"):format(s.name, trunk))
-      require("diffview").open({ "-C" .. toplevel })
-    else
-      vim.notify(("Nothing to review: %s has no commits since %s and no uncommitted changes"):format(s.name, trunk))
-    end
+  load(s)
+  if #s.commits == 0 and #working_tree.changes(toplevel) == 0 then
+    vim.notify(("Nothing to review: %s has no commits since %s and no uncommitted changes"):format(s.name, trunk))
     return
   end
   open_panel(s)
