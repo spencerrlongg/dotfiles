@@ -43,7 +43,11 @@ if $fresh; then
   # closing the pane doesn't take the copy with it. The copy drops REX_SESSION and
   # REX_BLOCK: they name the session being killed, and once it's gone, rex commands
   # that fall back to them (rex do) fail with "block target default is ambiguous".
-  if [[ -n ${REX_SESSION:-} && -z ${REX_START_DETACHED:-} ]] && grep -qxF "$REX_SESSION" <<<"$kill_ids"; then
+  # Newer Rex sets only REX_BLOCK in panes, not REX_SESSION, so ask the server which
+  # session this pane is in (whoami reports session_id only when run from a pane).
+  here=${REX_SESSION:-}
+  [[ -n $here || -z ${REX_BLOCK:-} ]] || here=$(rex whoami --json | jq -r '.session_id // empty')
+  if [[ -n $here && -z ${REX_START_DETACHED:-} ]] && grep -qxF "$here" <<<"$kill_ids"; then
     log="${TMPDIR:-/tmp}/rex-start.log"
     echo "This pane's session is about to be killed; finishing in the background (log: $log)"
     env -u REX_SESSION -u REX_BLOCK REX_START_DETACHED=1 perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' "$0" --fresh </dev/null >"$log" 2>&1 &
