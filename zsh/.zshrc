@@ -33,6 +33,19 @@ export HERD_PHP_85_INI_SCAN_DIR="/Users/spencer/Library/Application Support/Herd
 # Herd injected PHP 8.6 configuration.
 export HERD_PHP_86_INI_SCAN_DIR="/Users/spencer/Library/Application Support/Herd/config/php/86"
 
+# Herd's NVM lines point NVM_DIR at a Herd nvm that isn't installed; path.zsh,
+# sourced below, sets it back to ~/.nvm. Herd's zshrc.zsh adds a cd hook that
+# calls nvm_find_nvmrc, which only exists once nvm.sh is loaded, and nvm loads
+# on first use. This stub returns nothing until then; nvm.sh replaces it, and
+# from that point the hook switches Node versions per .nvmrc.
+nvm_find_nvmrc() { }
+
+# Herd injected NVM configuration
+export NVM_DIR="/Users/spencer/Library/Application Support/Herd/config/nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+
+[[ -f "/Applications/Herd.app/Contents/Resources/config/shell/zshrc.zsh" ]] && builtin source "/Applications/Herd.app/Contents/Resources/config/shell/zshrc.zsh"
+
 # Laravel CLI (installed by laravel.com/install.sh). Adds ~/.laravel/bin to PATH;
 # path.zsh moves it ahead of Herd's bin, which also ships a `laravel` command.
 . "$HOME/.config/laravel-cli/env.sh"
@@ -63,10 +76,3 @@ fi
 if [[ -o interactive && -z $CLAUDECODE && -z $NVIM ]] && (( COLUMNS >= 80 && LINES >= 20 )) && command -v fastfetch >/dev/null; then
   fastfetch
 fi
-
-
-# Herd injected NVM configuration
-export NVM_DIR="/Users/spencer/Library/Application Support/Herd/config/nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-
-[[ -f "/Applications/Herd.app/Contents/Resources/config/shell/zshrc.zsh" ]] && builtin source "/Applications/Herd.app/Contents/Resources/config/shell/zshrc.zsh"
