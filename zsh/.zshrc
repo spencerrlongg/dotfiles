@@ -10,9 +10,9 @@ plugins=(git)
 source $ZSH/oh-my-zsh.sh
 
 # --- Written by apps ---
-# Herd and LM Studio look for their own lines in this file and add them again
-# when they're missing, so they stay here instead of in path.zsh. Herd adds a
-# line for each PHP version it installs.
+# Herd, LM Studio and the Laravel CLI look for their own lines in this file and
+# add them again when they're missing, so they stay here instead of in path.zsh.
+# Herd adds a line for each PHP version it installs.
 
 # Herd injected PHP binary.
 export PATH="/Users/spencer/Library/Application Support/Herd/bin/":$PATH
@@ -32,6 +32,10 @@ export HERD_PHP_84_INI_SCAN_DIR="/Users/spencer/Library/Application Support/Herd
 export HERD_PHP_85_INI_SCAN_DIR="/Users/spencer/Library/Application Support/Herd/config/php/85/"
 # Herd injected PHP 8.6 configuration.
 export HERD_PHP_86_INI_SCAN_DIR="/Users/spencer/Library/Application Support/Herd/config/php/86"
+
+# Laravel CLI (installed by laravel.com/install.sh). Adds ~/.laravel/bin to PATH;
+# path.zsh moves it ahead of Herd's bin, which also ships a `laravel` command.
+. "$HOME/.config/laravel-cli/env.sh"
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/spencer/.lmstudio/bin"

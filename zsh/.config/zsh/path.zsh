@@ -4,7 +4,9 @@ typeset -U path   # drop duplicates, keeping the first (frontmost) copy
 # Homebrew in front of the system tools (git, curl). .zshenv adds it, but in login
 # shells /etc/zprofile (path_helper) then moves it behind /usr/bin. Herd's bin,
 # added by the block in .zshrc, stays ahead of Homebrew: Herd's mysql and psql win.
-path=(${(M)path:#*/Herd/bin*} /opt/homebrew/bin /opt/homebrew/sbin $path)
+# The Laravel CLI (~/.laravel/bin) goes ahead of Herd, which ships an older
+# `laravel` installer that can't create Laravel Rust apps.
+path=(${(M)path:#$HOME/.laravel/bin} ${(M)path:#*/Herd/bin*} /opt/homebrew/bin /opt/homebrew/sbin $path)
 
 # Java and Android, for React Native builds
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
