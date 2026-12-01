@@ -4,3 +4,4 @@
 export PATH="$PATH:/Users/spencer/.lmstudio/bin"
 # End of LM Studio CLI section
 
+. "$HOME/.cargo/env"
