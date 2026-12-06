@@ -160,8 +160,55 @@ return {
           mason = false,
           cmd = { "/usr/bin/sourcekit-lsp" },
         },
+
+        -- Oxlint for Vite Plus projects; lspconfig prefers the project's node_modules/.bin/oxlint.
+        oxlint = { mason = false },
       },
     },
+  },
+
+  -- rust-analyzer gets its own target and build dirs. laravel-rust apps share a
+  -- cargo build-dir, so otherwise its check on save holds the same lock as the
+  -- dev server's `cargo run` rebuild and delays the restart.
+  {
+    "mrcjkb/rustaceanvim",
+    opts = {
+      server = {
+        default_settings = {
+          ["rust-analyzer"] = {
+            cargo = {
+              targetDir = true,
+              extraEnv = { CARGO_BUILD_BUILD_DIR = "{workspace-root}/target/rust-analyzer-build" },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  -- Vite Plus keeps its format settings in vite.config.ts, which only `vp fmt`
+  -- reads (plain oxfmt ignores them). Elsewhere, fall back to the LSP formatter.
+  {
+    "stevearc/conform.nvim",
+    opts = function(_, opts)
+      local util = require("conform.util")
+      opts.formatters = opts.formatters or {}
+      opts.formatters.vp_fmt = {
+        command = util.from_node_modules("vp"),
+        args = { "fmt", "--stdin-filepath", "$FILENAME" },
+        stdin = true,
+        cwd = util.root_file({ "vite.config.ts" }),
+        require_cwd = true,
+        condition = function(_, ctx)
+          local root = vim.fs.root(ctx.dirname, "vite.config.ts")
+          return root ~= nil and vim.uv.fs_stat(root .. "/node_modules/.bin/vp") ~= nil
+        end,
+      }
+      opts.formatters_by_ft = opts.formatters_by_ft or {}
+      for _, ft in ipairs({ "typescript", "typescriptreact", "javascript", "javascriptreact", "css", "json" }) do
+        opts.formatters_by_ft[ft] = { "vp_fmt", lsp_format = "fallback" }
+      end
+    end,
   },
 
   -- PHPStan: inline static analysis diagnostics (like PHPStorm's inspections)
