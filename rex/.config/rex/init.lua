@@ -9,8 +9,8 @@ rex.bind(P .. "ctrl+a", "pane.send_key", { key = "ctrl+a" })
 
 -- --- Actions ---------------------------------------------------------------------
 
--- Show a session by label, optionally on a tab by label. R W A V below use it, like
--- tmux's switch-client -t home and switch-client -t home:garden.
+-- Show a session by label, optionally on a tab by label. R W A below use it, like
+-- tmux's switch-client -t home.
 rex.action{
   name = "goto_session",
   title = "Go to Session by Name",
@@ -346,7 +346,6 @@ rex.bind(P .. "s", "session.switch")              -- tmux: choose-tree -Zs (Rex'
 rex.bind(P .. "shift+r", "goto_session", { label = "home" })
 rex.bind(P .. "shift+w", "goto_session", { label = "snipe-it" })      -- web
 rex.bind(P .. "shift+a", "goto_session", { label = "snipe-mobile" })  -- app
-rex.bind(P .. "shift+v", "goto_session", { label = "home", tab = "garden" })  -- showcase
 rex.bind(P .. "shift+9", "session.previous")      -- (
 rex.bind(P .. "shift+0", "session.next")          -- )
 rex.bind(P .. "shift+4", "session.rename")        -- $
@@ -434,19 +433,9 @@ resume("ngrok-snipe-it", { command = { "ngrok", "start", "snipe-it" } })
 resume("tailscale-serve", { command = { "/Applications/Tailscale.app/Contents/MacOS/Tailscale", "serve", "8081" },
   run = { "/Users/spencer/.local/bin/tailscale", "serve", "8081" } })
 
--- home: devnull, and the garden showcase
+-- home: devnull, and btop
 resume("devnull", { command = { "devnull" } })
 resume("btop", { command = { "btop" } })
-resume("cbonsai", { command = { "cbonsai" },
-  flags = { ["-l"] = "drop", ["-i"] = "drop", ["-w"] = { "drop", values = 1 }, ["-M"] = { "drop", values = 1 } },
-  run = { "cbonsai", "-l", "-i", "-w", "6", "-M", "4" } })
-resume("tty-clock", { command = { "tty-clock" },
-  flags = { ["-c"] = "drop", ["-s"] = "drop", ["-b"] = "drop", ["-n"] = "drop", ["-C"] = { "drop", values = 1 } },
-  run = { "tty-clock", "-c", "-s", "-b", "-C", "4", "-n" } })
--- kanagawa-wave is a Python script, so the foreground program is Homebrew's Python
-resume("kanagawa-wave", { command = { "Python", "/Users/spencer/.local/bin/kanagawa-wave" },
-  flags = { ["--fps"] = { "drop", values = 1 } },
-  run = { "/Users/spencer/.local/bin/kanagawa-wave", "--fps", "12" } })
 
 -- --- rexkit tools (trial) ----------------------------------------------------------------
 -- rexkit (~/dev/rexkit, floating Go to / Files / Search / Hints / Scrollback) loads on a

@@ -29,7 +29,7 @@ brew "qrencode"
 cask "ghostty"
 cask "font-jetbrains-mono-nerd-font"
 
-# tmux showcase, screensaver and status-bar animations
+# tmux screensaver and status-bar animations
 brew "asciiquarium"
 brew "astroterm"
 brew "btop"
@@ -38,7 +38,6 @@ brew "cbonsai"
 brew "cmatrix"
 brew "fastfetch"
 brew "pipes-sh"
-brew "tty-clock"
 
 # --- Development -----------------------------------------------------------------------
 brew "mysql@9.7", restart_service: :changed   # Snipe-IT (versioned formula since 2026-11)

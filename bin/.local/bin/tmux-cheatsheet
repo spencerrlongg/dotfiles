@@ -41,12 +41,7 @@ w | Pick from a list
 / | What does a key do?
 : | Command prompt
 C-a | Send C-a to the program
-I U | Install / update plugins (tpm)
-
-## In Showcase Panes (no prefix)
-q | Quit btop
-any key | Quit cbonsai, tty-clock, wave
-Up Enter | Restart one after it quits'
+I U | Install / update plugins (tpm)'
 
 RIGHT='## Panes
 % | Split left / right
@@ -76,7 +71,6 @@ q | Leave copy mode
 
 ## Extras
 N | Jump to oldest agent notification
-V | Showcase window (home, animations)
 B | Screensaver (j/k switch, qq quit)
 v | Audio visualizer (q closes)
 a | Status animation (koi/petals/moon/bonsai)'

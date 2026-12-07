@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # rex-start — restore the dev session layout in Rex (the Rex version of tmux-start)
 # Sessions, in picker order: home, snipe-mobile, snipe-it, spencerlong.com, rust, go
-# (the showcase is window 3, "garden", of home, like tmux-start + tmux-showcase)
-# Created in that order. A session whose label already exists is skipped, and so is
-# home's garden window, so the script is safe to run again after closing one of them.
+# Created in that order. A session whose label already exists is skipped, so the
+# script is safe to run again after closing one of them.
 #
 # Dev servers run in their project's session, in a minimized floating layer on the
 # first tab whose panes are labeled "server: NAME" (ctrl+a f shows or hides them; see
@@ -134,34 +133,12 @@ end
 LUA
 }
 
-# --- home: claude, devnull, and garden (the showcase; Rex version of tmux-showcase) ---
+# --- home: claude and devnull ---
 if ! has_session home; then
   read -r s b < <(new_session home "$HOME" claude)
   type_cmd "$s" "$b" 'claude'
   devnull=$(rex window new -s "$s" devnull -c "$HOME" --focus=false --json | jq -er '.block_ids[0]')
   type_cmd "$s" "$devnull" 'devnull'
-fi
-
-# garden, built when home doesn't have one yet:
-#   ┌──────────────┬─────────┐
-#   │   cbonsai    │tty-clock│
-#   │              ├─────────┤
-#   │              │  wave   │
-#   ├──────────────┴─────────┤
-#   │         btop           │
-#   └────────────────────────┘
-if ! rex window ls -s home --json | jq -e '.windows[] | select(.label == "garden")' >/dev/null; then
-  s=$(rex ls --json | jq -er '.sessions[] | select(.label == "home") | .session_id' | head -n1)
-  tree=$(rex window new -s "$s" garden -c "$HOME" --focus=false --json | jq -er '.block_ids[0]')
-  rex block rename -s "$s" "$tree" '盆栽 bonsai' >/dev/null
-  split() { rex split -s "$s" --focus=false --json "$@" | jq -er '.block_ids[0]'; }
-  stats=$(split -b "$tree"  --split=below --ratio 43 --label '監視 btop'  -c "$HOME")
-  clock=$(split -b "$tree"  --split=right --ratio 36 --label '時計 clock' -c "$HOME")
-  wave=$(split  -b "$clock" --split=below --ratio 65 --label '浪裏 wave'  -c "$HOME")
-  type_cmd "$s" "$tree"  'clear && cbonsai -l -i -w 6 -M 4'
-  type_cmd "$s" "$stats" 'clear && btop'
-  type_cmd "$s" "$clock" 'clear && tty-clock -c -s -b -C 4 -n'
-  type_cmd "$s" "$wave"  'clear && kanagawa-wave --fps 12'
 fi
 
 # --- snipe-mobile ---
@@ -220,11 +197,10 @@ for label in "${order[@]}"; do
   i=$(( i + 1 ))
 done
 
-# Open on home's garden window in the Rex app (works when exactly one Rex app is
+# Open on home in the Rex app (works when exactly one Rex app is
 # connected; pass REX_CLIENT=<label> to pick one when several are)
 home_session=$(rex ls --json | jq -r '.sessions[] | select(.label == "home") | .session_id' | head -n1)
 if [[ -n $home_session ]]; then
-  rex window focus -s "$home_session" garden >/dev/null 2>&1 || true
   rex do session.select session_id="$home_session" >/dev/null 2>&1 ||
     echo "Created the sessions; couldn't switch the app to home (choose it in the sidebar)." >&2
 fi
