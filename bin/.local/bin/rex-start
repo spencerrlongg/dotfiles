@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rex-start — restore the dev session layout in Rex (the Rex version of tmux-start)
-# Sessions, in picker order: home, snipe-mobile, snipe-it, spencerlong.com
+# Sessions, in picker order: home, snipe-mobile, snipe-it, spencerlong.com, rust, go
 # (the showcase is window 3, "garden", of home, like tmux-start + tmux-showcase)
 # Created in that order. A session whose label already exists is skipped, and so is
 # home's garden window, so the script is safe to run again after closing one of them.
@@ -10,8 +10,7 @@
 # servers_toggle in ~/.config/rex/init.lua). A session that has no server panes gets
 # them, even when the session itself already existed.
 #
-# rex-start --fresh (or -f) kills home, snipe-mobile, snipe-it and spencerlong.com first and builds
-# them again, for when their programs are gone (a Rex server update or restart
+# rex-start --fresh (or -f) kills those six sessions first and builds them again, for when their programs are gone (a Rex server update or restart
 # leaves the layouts but not the processes). Other sessions are left alone. Run from
 # a pane in one of those sessions, it finishes in the background, because killing
 # the session closes the pane it was started from; output goes to $TMPDIR/rex-start.log.
@@ -37,7 +36,7 @@ command -v jq  >/dev/null || { echo "jq not found on PATH" >&2; exit 1; }
 NVIM_PROJECT="$HOME/.local/bin/nvim-project"
 
 if $fresh; then
-  kill_ids=$(rex ls --json | jq -r '.sessions[] | select(.label | IN("home", "snipe-mobile", "snipe-it", "spencerlong.com")) | .session_id')
+  kill_ids=$(rex ls --json | jq -r '.sessions[] | select(.label | IN("home", "snipe-mobile", "snipe-it", "spencerlong.com", "rust", "go")) | .session_id')
   # Started from a pane that the kill would close: hand off to a copy of this script
   # in its own process session (perl's setsid; macOS has no setsid command), so
   # closing the pane doesn't take the copy with it. The copy drops REX_SESSION and
@@ -81,10 +80,12 @@ new_session() {
 
 # add_servers SESSION_LABEL "NAME|DIR|COMMAND" ["NAME|DIR|COMMAND"]
 # Opens one floating layer in the bottom right of the session's first tab with a pane
-# per server (two are stacked, the second one short), types each command, then
-# minimizes the layer. Skipped when the session already has a "server: " pane.
+# per server (two are stacked; the first gets SERVER_RATIO of the height, default
+# 0.78, which leaves the second one short), types each command, then minimizes the
+# layer. Skipped when the session already has a "server: " pane.
 add_servers() {
   local label=$1; shift
+  local ratio=${SERVER_RATIO:-0.78}
   local s
   s=$(rex ls --json | jq -er --arg l "$label" '.sessions[] | select(.label == $l) | .session_id' | head -n1)
   rex block ls -s "$s" --json | jq -e '.blocks[] | select(.label | startswith("server: "))' >/dev/null && return
@@ -93,7 +94,7 @@ add_servers() {
     IFS='|' read -r n d c <<<"$spec"
     names+=("$n"); dirs+=("$d"); cmds+=("$c")
   done
-  rex do - session="$s" names="${names[*]}" dirs="${dirs[*]}" >/dev/null <<'LUA'
+  rex do - session="$s" names="${names[*]}" dirs="${dirs[*]}" ratio="$ratio" >/dev/null <<'LUA'
 local SH = "com.superlogical.terminal.shell"
 local names, dirs = {}, {}
 for n in rex.args.names:gmatch("%S+") do names[#names + 1] = n end
@@ -101,7 +102,7 @@ for d in rex.args.dirs:gmatch("%S+") do dirs[#dirs + 1] = d end
 local function pane(i) return { block = { flavor = SH, label = "server: " .. names[i], options = { cwd = dirs[i] } } } end
 local layout = pane(1)
 if #names == 2 then
-  layout = { split = { direction = "vertical", ratio = 0.78, before = pane(1), after = pane(2) } }
+  layout = { split = { direction = "vertical", ratio = tonumber(rex.args.ratio), before = pane(1), after = pane(2) } }
 end
 local view = rex.call("session.attach", { session_id = rex.args.session }).view
 rex.call("session.new_layer", { session_id = rex.args.session, window_id = view.windows[1].window_id,
@@ -192,10 +193,25 @@ if ! has_session spencerlong.com; then
   rex window new -s "$s" nvim -c "$dir" --focus=false -- "$NVIM_PROJECT" >/dev/null
 fi
 
+# --- rust and go: rust-todo and go-todo, the same stack (an app server that nodemon
+# restarts on source changes, plus Vite). Each also has a dev:queue script (and dev
+# runs all three); it isn't started here.
+for spec in "rust|$HOME/dev/rust-todo" "go|$HOME/dev/go-todo"; do
+  IFS='|' read -r label dir <<<"$spec"
+  if ! has_session "$label"; then
+    read -r s b < <(new_session "$label" "$dir" claude)
+    type_cmd "$s" "$b" 'claude'
+    rex window new -s "$s" nvim -c "$dir" --focus=false -- "$NVIM_PROJECT" >/dev/null
+  fi
+  SERVER_RATIO=0.5 add_servers "$label" \
+    "server|$dir|npm run dev:server" \
+    "vite|$dir|npm run dev:vite"
+done
+
 # Session order: Rex lists sessions (sidebar, rex ls, number keys) in an order it
 # keeps, and new ones go last. Sessions that already existed keep their old spot, so
-# put these four first, in this order, on every run. Any other sessions follow them.
-order=(home snipe-mobile snipe-it spencerlong.com)
+# put these first, in this order, on every run. Any other sessions follow them.
+order=(home snipe-mobile snipe-it spencerlong.com rust go)
 i=1
 for label in "${order[@]}"; do
   id=$(rex ls --json | jq -r --arg l "$label" '.sessions[] | select(.label == $l) | .session_id' | head -n1)

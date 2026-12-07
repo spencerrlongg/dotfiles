@@ -403,3 +403,54 @@ rex.bind(P .. "f", "servers_toggle")             -- this session's floating serv
 rex.bind(P .. "shift+;", "client.palette.toggle") -- : (tmux command prompt)
 rex.bind(P .. "[", "pane.copy_mode.enter")       -- tmux: copy-mode
 rex.bind(P .. "pageup", "client.scroll.page_up")  -- tmux: copy-mode -u
+
+-- --- Program resume (session restore) -------------------------------------------------
+-- After a server restart Rex restores every session, tab and pane, and starts a shell
+-- in each pane's last directory. Claude comes back on its own (built-in rule). These
+-- detect rules bring back the rest of what rex-start sets up, so a restart doesn't need
+-- rex-start --fresh. Rex matches the pane's foreground command word for word (npm shows
+-- up as its process title, "npm run dev:server"), and `run` is what it starts instead.
+-- Check with: rex config check, and rex block call -b BLOCK program_resume_records.
+-- Needs a server newer than 0.1.0-preview.25 (build 2181): that one doesn't know
+-- `detect` or `run`, warns, and ignores these rules.
+local function resume(name, rule)
+  rule.detect = true
+  rex.set("resume.trust." .. name, rule)
+end
+
+-- nvim tabs: nvim-project's nvim (-c restores the persistence.nvim session), or a
+-- plain nvim, comes back as nvim-project so the project session loads again
+resume("nvim-project", { command = { "nvim" }, flags = { ["-c"] = { "drop", values = 1 } },
+  run = { "/Users/spencer/.local/bin/nvim-project" }, dir = "~/dev" })
+
+-- dev servers (the "server: NAME" floating panes)
+for _, script in ipairs({ "dev:server", "dev:vite" }) do
+  resume("npm-" .. script:gsub(":", "-"), { command = { "npm run " .. script },
+    run = { "npm", "run", script }, dir = "~/dev" })
+end
+-- npx runs as "npm exec", and resume drops env assignments, so `env` sets it again
+resume("expo", { command = { "npm exec expo start" },
+  run = { "env", "EXPO_UNSTABLE_MCP_SERVER=1", "npx", "expo", "start" }, dir = "~/dev/snipe-it-mobile" })
+resume("ngrok-snipe-it", { command = { "ngrok", "start", "snipe-it" } })
+-- ~/.local/bin/tailscale execs the app's binary
+resume("tailscale-serve", { command = { "/Applications/Tailscale.app/Contents/MacOS/Tailscale", "serve", "8081" },
+  run = { "/Users/spencer/.local/bin/tailscale", "serve", "8081" } })
+
+-- home: devnull, and the garden showcase
+resume("devnull", { command = { "devnull" } })
+resume("btop", { command = { "btop" } })
+resume("cbonsai", { command = { "cbonsai" },
+  flags = { ["-l"] = "drop", ["-i"] = "drop", ["-w"] = { "drop", values = 1 }, ["-M"] = { "drop", values = 1 } },
+  run = { "cbonsai", "-l", "-i", "-w", "6", "-M", "4" } })
+resume("tty-clock", { command = { "tty-clock" },
+  flags = { ["-c"] = "drop", ["-s"] = "drop", ["-b"] = "drop", ["-n"] = "drop", ["-C"] = { "drop", values = 1 } },
+  run = { "tty-clock", "-c", "-s", "-b", "-C", "4", "-n" } })
+-- kanagawa-wave is a Python script, so the foreground program is Homebrew's Python
+resume("kanagawa-wave", { command = { "Python", "/Users/spencer/.local/bin/kanagawa-wave" },
+  flags = { ["--fps"] = { "drop", values = 1 } },
+  run = { "/Users/spencer/.local/bin/kanagawa-wave", "--fps", "12" } })
+
+-- --- rexkit trial ---------------------------------------------------------------------
+-- Loads ~/.config/rexkit/trial.lua while ~/.config/rexkit/trial-on exists (rexkit-trial on|off).
+local rexkit_flag = io.open(os.getenv("HOME") .. "/.config/rexkit/trial-on")
+if rexkit_flag then rexkit_flag:close(); dofile(os.getenv("HOME") .. "/.config/rexkit/trial.lua") end
