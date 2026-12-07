@@ -9,3 +9,5 @@
 	helper = !/opt/homebrew/bin/gh auth git-credential
 [core]
 	hooksPath = ~/.config/git/hooks
+[branch]
+	autoSetupMerge = simple
