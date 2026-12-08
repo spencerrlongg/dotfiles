@@ -135,3 +135,14 @@ vim.api.nvim_create_autocmd("User", {
     end
   end,
 })
+
+-- gf on a path in a patch or diff: paths there carry git's a/ and b/ prefixes, which
+-- name no real folder. gf retries a name it cannot find through 'includeexpr', so
+-- stripping the prefix there opens the file the patch changes.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "diff",
+  group = vim.api.nvim_create_augroup("diff_gf_strip_prefix", { clear = true }),
+  callback = function()
+    vim.opt_local.includeexpr = "substitute(v:fname,'^[ab]/','','')"
+  end,
+})
