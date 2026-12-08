@@ -56,7 +56,7 @@ Not Stow packages:
 | Folder | What it is |
 |---|---|
 | `macos/open-in-nvim/` | Builds `~/Applications/Open in Nvim.app`, a droplet that opens files in nvim in a new tmux window, and makes it the default app for the extensions in `extensions` (`install.sh`, needs `duti`) |
-| `macos/LaunchAgents/` | `wifi-ethernet-toggle`: Wi-Fi off while ethernet is connected. `dotfiles-sync`: hourly commit, pull and push of both repos (log in `~/Library/Logs/dotfiles-sync.log`). `install.sh` copies and loads them |
+| `macos/LaunchAgents/` | `wifi-ethernet-toggle`: Wi-Fi off while ethernet is connected. `dotfiles-sync`: hourly commit, pull and push of both repos (log in `~/Library/Logs/dotfiles-sync.log`). `rex-sound-follow`: Rex's activity chimes only on the Mac with recent keyboard/mouse input (off after 2 min idle). `install.sh` copies and loads them |
 | `blink/` | Kanagawa Dragon theme for Blink Shell on the iPad, with a pure black background. The live copy is in iCloud Drive under `Blink/` |
 
 ## Layout
