@@ -19,6 +19,31 @@ Press `<leader>?` any time to reopen this. `q` or `<Esc>` closes the popup.
 Inside a picker: type to filter, `<C-j>`/`<C-k>` or arrows to move, `<Enter>` to open,
 `<C-x>`/`<C-v>` to open in split.
 
+## Search for Yanked Text (`/` then paste)
+
+`p` doesn't paste on the `/` line. Use `<C-r>` and then a register name:
+
+| Key (after `/`) | Pastes |
+|---|---|
+| `<C-r>"` | The last yank or delete |
+| `<C-r>0` | The last yank only (a delete since then doesn't replace it) |
+| `<C-r>+` | The system clipboard |
+
+So: `yiw`, `/`, `<C-r>"`, `<Enter>`.
+
+| Key | Action |
+|---|---|
+| `q/` | Open search history as a normal buffer: `p` works there, `<Enter>` on a line runs it |
+| `*` / `#` | Search the word under the cursor forward / back, with no yank needed |
+
+The pasted text is read as a pattern, so `.` `*` `[` `~` `/` can match the wrong
+thing. To match it literally, type this after `/`:
+
+`\V<C-r>=escape(@", '/\')<CR>`
+
+`\V` turns off pattern characters. `escape()` handles the `/` and `\` that `\V`
+doesn't cover.
+
 ## Go To Source (LSP)
 
 | Key | Action |
