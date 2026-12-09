@@ -339,10 +339,13 @@ rex.action{
 
 -- --- Sessions (tmux: switch-client, choose-tree) -----------------------------------
 rex.bind(P .. "shift+n", "agent_jump")
--- ctrl+a j / ctrl+a w / cmd+k: rexkit's Go to, falling back to Rex's own picker
--- (bound in the rexkit section at the end). The custom fzf menu, rex-session-menu,
--- was retired 2026-11-21; it's in git history if it's ever wanted back.
-rex.bind(P .. "s", "session.switch")              -- tmux: choose-tree -Zs (Rex's own picker)
+-- Session switching uses Rex's own picker only, so it's the same on the Macs and the
+-- iPad. The custom fzf menu (rex-session-menu, retired 2026-11-21) and rexkit's Go to
+-- (dropped 2026-12-09) are in git history if they're ever wanted back.
+rex.bind(P .. "s", "session.switch")              -- tmux: choose-tree -Zs
+rex.bind(P .. "j", "session.switch")
+rex.bind(P .. "w", "session.switch")              -- tmux: choose-tree -Zw
+rex.bind("cmd+k", "session.switch")
 rex.bind(P .. "shift+r", "goto_session", { label = "home" })
 rex.bind(P .. "shift+w", "goto_session", { label = "snipe-it" })      -- web
 rex.bind(P .. "shift+a", "goto_session", { label = "snipe-mobile" })  -- app
@@ -444,8 +447,8 @@ resume("btop", { command = { "btop" } })
 -- Rex for Mac runs every key from its own Mac's config, even in a session that lives on
 -- another Mac, so the keys go through the `rexkit` action: in a session on another server
 -- it asks that server to open its tool on this screen (as this client); in a local
--- session it opens this Mac's tool. Without rexkit, ctrl+a j falls back to Rex's own
--- picker. Rex for iOS runs keys from the config of the server that owns the session.
+-- session it opens this Mac's tool. Rex for iOS runs keys from the config of the server
+-- that owns the session.
 local home = os.getenv("HOME")
 local rexkit_loaded = false
 local rexkit_flag = io.open(home .. "/.config/rexkit/trial-on")
@@ -457,7 +460,7 @@ end
 rex.action{
   name = "rexkit",
   title = "rexkit Tool",
-  description = "Open a rexkit tool on the server that owns this session; Go to falls back to Rex's own picker.",
+  description = "Open a rexkit tool on the server that owns this session.",
   args = { tool = "string" },
   run = function(ctx, args)
     local action = "rexkit_" .. args.tool
@@ -472,17 +475,10 @@ rex.action{
     elseif rexkit_loaded then
       return rex.invoke(action)
     end
-    if args.tool == "goto" then
-      rex.client.queue("session.switch")
-      return
-    end
     error("rexkit isn't running for this session's Mac (rexkit-trial on)")
   end,
 }
 
-rex.bind(P .. "j", "rexkit", { tool = "goto" })
-rex.bind(P .. "w", "rexkit", { tool = "goto" })       -- tmux: choose-tree -Zw
-rex.bind("cmd+k", "rexkit", { tool = "goto" })
 rex.bind(P .. "e", "rexkit", { tool = "files" })
 rex.bind(P .. "/", "rexkit", { tool = "search" })     -- the text of every pane
 rex.bind(P .. "shift+f", "rexkit", { tool = "hints" }) -- label URLs/paths/SHAs to copy or open
