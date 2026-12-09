@@ -8,27 +8,40 @@
 # keyboard and mouse idle time: off once this Mac has had no input for IDLE_LIMIT
 # seconds, back on at the first key press or mouse move (within one run interval).
 #
+# The running app doesn't notice `defaults write` (it reads the setting at launch), so
+# the change goes through the app's own setting action, which also saves it. When the
+# app isn't running, the preference is written directly for the next launch.
+#
 # Run every 10 seconds by com.spencer.rex-sound-follow (macos/LaunchAgents) on each Mac.
-# Writes only when the value changes. REX_SOUND_IDLE_LIMIT overrides the limit.
+# Changes nothing when the value is already right. REX_SOUND_IDLE_LIMIT overrides the limit.
 set -uo pipefail
 
 IDLE_LIMIT=${REX_SOUND_IDLE_LIMIT:-120}
 DOMAIN=com.superlogical.rex
 KEY=Workspace.playsProgramActivitySounds
+ACTION=client.setting.notifications.activity.sounds
+
+# launchd's PATH doesn't include the rex CLI, which lives inside the Rex Server bundle
+REX="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+[[ -x "$REX" ]] || REX=$(command -v rex 2>/dev/null)
 
 # HIDIdleTime: nanoseconds since the last keyboard, mouse or trackpad event
 idle=$(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { print int($NF / 1000000000); exit }')
 [[ -n "$idle" ]] || exit 0
 
-if (( idle < IDLE_LIMIT )); then want=1; else want=0; fi
+if (( idle < IDLE_LIMIT )); then want=true; else want=false; fi
 # Unset means Rex's default, which is on
-have=$(defaults read "$DOMAIN" "$KEY" 2>/dev/null || echo 1)
+case "$(defaults read "$DOMAIN" "$KEY" 2>/dev/null || echo 1)" in
+  1) have=true ;;
+  *) have=false ;;
+esac
+[[ "$have" == "$want" ]] && exit 0
 
-if [[ "$have" != "$want" ]]; then
-  if (( want )); then
-    defaults write "$DOMAIN" "$KEY" -bool true
-  else
-    defaults write "$DOMAIN" "$KEY" -bool false
-  fi
+# This Mac's Rex app is the client its local server labels with the computer name.
+# --autostart=false: never start a server just to change a setting.
+if [[ -n "$REX" ]] && pgrep -qx Rex &&
+  "$REX" --autostart=false -C "$(scutil --get ComputerName)" do "$ACTION" value="$want" >/dev/null 2>&1; then
+  exit 0
 fi
+defaults write "$DOMAIN" "$KEY" -bool "$want"
 exit 0
