@@ -124,6 +124,41 @@ return {
         -- Disable phpactor — conflicts with intelephense (two PHP LSPs = duplicate errors)
         phpactor = { enabled = false, mason = false, autostart = false },
 
+        -- Projects that keep a local, untracked ide-helper file
+        -- (_ide_helper_models_local.php, e.g. snipe-it) also have upstream's
+        -- tracked _ide_helper_models.php. Exclude the tracked one there so
+        -- intelephense doesn't index every model twice. Other projects are
+        -- untouched. The list below is intelephense's default exclude list
+        -- plus that one file, because setting files.exclude replaces the
+        -- defaults instead of adding to them.
+        intelephense = {
+          on_init = function(client)
+            local root = client.root_dir
+            if not (root and vim.uv.fs_stat(root .. "/_ide_helper_models_local.php")) then
+              return
+            end
+            local settings = client.config.settings or {}
+            settings.intelephense = settings.intelephense or {}
+            settings.intelephense.files = settings.intelephense.files or {}
+            settings.intelephense.files.exclude = {
+              "**/.git/**",
+              "**/.svn/**",
+              "**/.hg/**",
+              "**/CVS/**",
+              "**/.DS_Store/**",
+              "**/node_modules/**",
+              "**/bower_components/**",
+              "**/vendor/**/{Tests,tests}/**",
+              "**/.history/**",
+              "**/vendor/**/vendor/**",
+              "**/_ide_helper_models.php",
+            }
+            client.config.settings = settings
+            client.settings = settings
+            client:notify("workspace/didChangeConfiguration", { settings = settings })
+          end,
+        },
+
         -- Laravel LSP (first-party, laravel/lsp on Packagist). Framework-aware:
         -- route names, config keys, view paths, translation strings, middleware.
         -- Runs alongside intelephense, which handles general PHP.
